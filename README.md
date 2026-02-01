@@ -239,12 +239,12 @@ The container will:
 | `ANTHROPIC_API_KEY` | Replace only if switching Anthropic accounts |
 | `PORT` | No change needed |
 
-### Commands for migration
+### macOS / Linux
 
 ```bash
 # 1. Clone repo and install
-git clone <your-repo-url>
-cd Linear-clauede
+git clone https://github.com/Naveenrod/linear-claude-web-hook.git
+cd linear-claude-web-hook
 npm install
 cp .env.example .env
 
@@ -273,6 +273,43 @@ curl -s -X POST https://api.linear.app/graphql \
 npm run dev
 curl http://localhost:3000/health
 ```
+
+### Windows (PowerShell)
+
+**Prerequisites:** Install [Node.js](https://nodejs.org) (LTS), [Git](https://git-scm.com/download/win), [ngrok](https://ngrok.com/download), and optionally [Docker Desktop](https://www.docker.com/products/docker-desktop/).
+
+```powershell
+# 1. Clone repo and install
+git clone https://github.com/Naveenrod/linear-claude-web-hook.git
+cd linear-claude-web-hook
+npm install
+copy .env.example .env
+
+# 2. Open .env in your editor and add LINEAR_API_KEY and ANTHROPIC_API_KEY
+notepad .env
+
+# 3. Discover the new bot user ID
+curl -s -X POST https://api.linear.app/graphql -H "Content-Type: application/json" -H "Authorization: YOUR_NEW_LINEAR_API_KEY" -d "{\"query\":\"{ viewer { id name } }\"}"
+# Copy the "id" -> paste as LINEAR_BOT_USER_ID in .env
+
+# 4. Start the server + ngrok
+npm run dev          # Terminal 1
+ngrok http 3000      # Terminal 2
+
+# 5. Create webhook in the new workspace
+curl -s -X POST https://api.linear.app/graphql -H "Content-Type: application/json" -H "Authorization: YOUR_NEW_LINEAR_API_KEY" -d "{\"query\":\"mutation { webhookCreate(input: { url: \\\"https://YOUR_NGROK_URL/webhooks/linear\\\", resourceTypes: [\\\"Comment\\\"], allPublicTeams: true, label: \\\"Claude AI Bot\\\" }) { success webhook { id secret } } }\"}"
+# Copy the "secret" -> paste as LINEAR_WEBHOOK_SECRET in .env
+
+# 6. Restart server and test
+npm run dev
+curl http://localhost:3000/health
+```
+
+> **Windows key differences:**
+> - Use `copy` instead of `cp`
+> - Use double quotes `"` for curl JSON and escape inner quotes with `\"`
+> - Use PowerShell or Command Prompt (not bash)
+> - Everything else (npm, docker, ngrok) works identically
 
 ---
 
